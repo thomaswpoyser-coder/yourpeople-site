@@ -24,7 +24,8 @@
      node tools/generate-static-pages.mjs [slug ...]
    With no arguments it regenerates the known claimed slugs in
    DEFAULT_SLUGS below. It also (re)writes sitemap.xml (the root
-   page plus every slug whose static page exists) and robots.txt.
+   page, every slug whose static page exists, and the static
+   content pages in STATIC_PATHS) and robots.txt.
 
    WIRE-FOR-LATER: when slug-claim grows beyond a handful of
    churches, run this once per new claim (or on a schedule) —
@@ -41,6 +42,11 @@ const FUNCTION = 'church-site';
 const SUPABASE_URL = 'https://wsmqkhljjhaueahqizfr.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_4eoGwVeVNyN7jn-wmJsUkg_nShqdukt';
 const DEFAULT_SLUGS = ['centrevillebaptist'];
+/* Static content pages (plain directories holding a real page)
+   that belong in the sitemap alongside the root page and the
+   claimed slugs — added Dec 6, 2026 with the SEO pack. The desk
+   (a sign-in surface) is deliberately NOT listed. */
+const STATIC_PATHS = ['privacy', 'terms', 'delete-account'];
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -234,11 +240,15 @@ async function main() {
   }
   /* sitemap: the root page + every slug whose static page
      exists on disk after this run (never a slug that stopped
-     resolving without a page to show for it). */
+     resolving without a page to show for it) + every
+     STATIC_PATHS page that exists on disk. */
   const today = new Date().toISOString().slice(0, 10);
   const urls = [`${DOMAIN}/`, ...slugs
     .map((s) => String(s).trim().toLowerCase())
     .filter((s) => s && fs.existsSync(path.join(REPO, s, 'index.html')))
+    .map((s) => `${DOMAIN}/${s}`),
+    ...STATIC_PATHS
+    .filter((s) => fs.existsSync(path.join(REPO, s, 'index.html')))
     .map((s) => `${DOMAIN}/${s}`)];
   const sitemap = [
     '<?xml version="1.0" encoding="UTF-8"?>',
